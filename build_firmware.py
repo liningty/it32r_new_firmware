@@ -3,6 +3,7 @@
 import argparse
 from hashlib import md5, sha256
 from pathlib import Path
+import subprocess
 import zipfile
 
 
@@ -36,7 +37,13 @@ def read_stock(path: Path) -> bytes:
         return archive.read(candidates[0])
 
 
-def build(stock: bytes, profile: str = "fine-step") -> bytes:
+def build(
+    stock: bytes,
+    profile: str = "fine-step",
+    *,
+    power_256: bool = False,
+    lamp_shortcut: bool = False,
+) -> bytes:
     if sha256(stock).hexdigest() != STOCK_SHA256:
         raise ValueError("Input does not match the official iT32R V1.02 image")
 
@@ -49,6 +56,15 @@ def build(stock: bytes, profile: str = "fine-step") -> bytes:
         apply_fixed_step(stock, image)
     else:
         raise ValueError(f"Unknown profile: {profile}")
+
+    if power_256:
+        from low_power import install as install_low_power
+
+        install_low_power(image, FLASH_BASE)
+    if lamp_shortcut:
+        from lamp_shortcut import install as install_lamp_shortcut
+
+        install_lamp_shortcut(image, FLASH_BASE)
 
     # Preserve the package format and update its body checksum.
     image[BODY_END:BODY_END + 16] = md5(image[:BODY_END]).digest()
@@ -70,15 +86,20 @@ def main() -> None:
     parser.add_argument("stock", type=Path, help="Official iT32R V1.02 ZIP or BIN")
     parser.add_argument("output_dir", type=Path, help="Directory for the experimental BIN")
     parser.add_argument("--profile", choices=("fine-step", "wheel-toggle"), default="fine-step")
+    parser.add_argument("--power-256", action="store_true", help="Extend M and S1/S2 to 1/256")
+    parser.add_argument("--lamp-shortcut", action="store_true", help="Toggle the local lamp with MENU hold")
     args = parser.parse_args()
 
     try:
-        image = build(read_stock(args.stock), args.profile)
+        image = build(
+            read_stock(args.stock), args.profile,
+            power_256=args.power_256, lamp_shortcut=args.lamp_shortcut,
+        )
         args.output_dir.mkdir(parents=True, exist_ok=True)
         output = args.output_dir / STOCK_FILENAME
         with output.open("xb") as stream:
             stream.write(image)
-    except (OSError, ValueError, ImportError, zipfile.BadZipFile) as error:
+    except (OSError, ValueError, ImportError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f"{error}\n")
 
     print(output.resolve())

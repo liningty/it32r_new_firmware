@@ -79,12 +79,11 @@ def wheel(image: bytes, mode: int, power: int, group: bool) -> int:
     return cpu.mem_read(GROUP_POWER, 1)[0]
 
 
-def verify_toggle(stock: bytes, patched: bytes) -> None:
+def verify_toggle(stock: bytes, patched: bytes, power_limit: int = 70) -> None:
     from wheel_toggle import DOWN_HOOKS, POST_BATCH, REFRESH, STATE, UP_HOOKS
 
-    if patched != build(stock, "wheel-toggle") or patched[0xA0000:BODY_END] != stock[0xA0000:BODY_END]:
-        raise AssertionError("Unexpected wheel-toggle image or X5 changes")
-    if (patched[:0x280] != stock[:0x280]
+    if (patched[0xA0000:BODY_END] != stock[0xA0000:BODY_END]
+            or patched[:0x280] != stock[:0x280]
             or patched[BODY_END + 16:] != stock[BODY_END + 16:]):
         raise AssertionError("Vector table or package metadata changed")
 
@@ -180,8 +179,8 @@ def verify_toggle(stock: bytes, patched: bytes) -> None:
 
     for index, site in enumerate((coarse_down, fine_down, *other_down)):
         step = 1 if index % 2 else 3
-        if wheel_call(site, 1, 70, step) != 70:
-            raise AssertionError("Expected the original 1/128 power limit")
+        if wheel_call(site, 1, power_limit, step) != power_limit:
+            raise AssertionError("Expected the configured power limit")
         check(1, 0, 1)
         end_batch()
     print("Wheel toggle: defaults, 11 hooks, acceleration, latch, both directions, refresh and power limits passed")
@@ -196,6 +195,8 @@ def main() -> None:
     stock = read_stock(args.stock)
     patched = args.experimental.read_bytes()
     if args.profile == "wheel-toggle":
+        if patched != build(stock, "wheel-toggle"):
+            raise AssertionError("Unexpected wheel-toggle image")
         verify_toggle(stock, patched)
         return
 
