@@ -1,4 +1,4 @@
-"""Build the iT32R V1.02 fine-step experimental image."""
+"""Build an iT32R V1.02 experimental step-control image."""
 
 import argparse
 from hashlib import md5, sha256
@@ -36,11 +36,26 @@ def read_stock(path: Path) -> bytes:
         return archive.read(candidates[0])
 
 
-def build(stock: bytes) -> bytes:
+def build(stock: bytes, profile: str = "fine-step") -> bytes:
     if sha256(stock).hexdigest() != STOCK_SHA256:
         raise ValueError("Input does not match the official iT32R V1.02 image")
 
     image = bytearray(stock)
+    if profile == "wheel-toggle":
+        from wheel_toggle import install
+
+        install(image)
+    elif profile == "fine-step":
+        apply_fixed_step(stock, image)
+    else:
+        raise ValueError(f"Unknown profile: {profile}")
+
+    # Preserve the package format and update its body checksum.
+    image[BODY_END:BODY_END + 16] = md5(image[:BODY_END]).digest()
+    return bytes(image)
+
+
+def apply_fixed_step(stock: bytes, image: bytearray) -> None:
     for address, expected_hex, replacement_hex in PATCHES:
         offset = address - FLASH_BASE
         expected = bytes.fromhex(expected_hex)
@@ -49,24 +64,21 @@ def build(stock: bytes) -> bytes:
             raise ValueError(f"Unexpected instructions at 0x{address:08X}")
         image[offset:offset + len(expected)] = replacement
 
-    # Preserve the package format and update its body checksum.
-    image[BODY_END:BODY_END + 16] = md5(image[:BODY_END]).digest()
-    return bytes(image)
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stock", type=Path, help="Official iT32R V1.02 ZIP or BIN")
     parser.add_argument("output_dir", type=Path, help="Directory for the experimental BIN")
+    parser.add_argument("--profile", choices=("fine-step", "wheel-toggle"), default="fine-step")
     args = parser.parse_args()
 
     try:
-        image = build(read_stock(args.stock))
+        image = build(read_stock(args.stock), args.profile)
         args.output_dir.mkdir(parents=True, exist_ok=True)
         output = args.output_dir / STOCK_FILENAME
         with output.open("xb") as stream:
             stream.write(image)
-    except (OSError, ValueError, zipfile.BadZipFile) as error:
+    except (OSError, ValueError, ImportError, zipfile.BadZipFile) as error:
         parser.exit(1, f"{error}\n")
 
     print(output.resolve())
