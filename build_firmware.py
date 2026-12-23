@@ -43,6 +43,7 @@ def build(
     *,
     power_256: bool = False,
     lamp_shortcut: bool = False,
+    nikon_rear: bool = False,
 ) -> bytes:
     if sha256(stock).hexdigest() != STOCK_SHA256:
         raise ValueError("Input does not match the official iT32R V1.02 image")
@@ -65,6 +66,10 @@ def build(
         from lamp_shortcut import install as install_lamp_shortcut
 
         install_lamp_shortcut(image, FLASH_BASE)
+    if nikon_rear:
+        from nikon_rear import install as install_nikon_rear
+
+        install_nikon_rear(image)
 
     # Preserve the package format and update its body checksum.
     image[BODY_END:BODY_END + 16] = md5(image[:BODY_END]).digest()
@@ -88,12 +93,14 @@ def main() -> None:
     parser.add_argument("--profile", choices=("fine-step", "wheel-toggle"), default="fine-step")
     parser.add_argument("--power-256", action="store_true", help="Extend M and S1/S2 to 1/256")
     parser.add_argument("--lamp-shortcut", action="store_true", help="Toggle the local lamp with MENU hold")
+    parser.add_argument("--nikon-rear", action="store_true", help="Keep the X5N rear state in TX mode")
     args = parser.parse_args()
 
     try:
         image = build(
             read_stock(args.stock), args.profile,
             power_256=args.power_256, lamp_shortcut=args.lamp_shortcut,
+            nikon_rear=args.nikon_rear,
         )
         args.output_dir.mkdir(parents=True, exist_ok=True)
         output = args.output_dir / STOCK_FILENAME
