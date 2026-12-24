@@ -1,6 +1,6 @@
 # iT32R 固件功能移植
 
-实验版基于神牛 **iT32R V1.02**，提供固定 0.1 档和拨轮切换，并可选开启 1/256 低功率与本机造型灯快捷键。拨轮切换移植了 iT32-unleashed v1.6.1 的操作方式，使用 iT32R 自己的功率步进器和滑条刷新函数。 [神牛 iT32R 产品固件](https://www.godox.com.cn/product-e/iT32R.html) · [iT32-unleashed](https://github.com/Deltaai5/iT32-unleashed)
+实验版基于神牛 **iT32R V1.02**，提供固定 0.1 档和拨轮切换，并可选开启 1/256 低功率与本机造型灯快捷键。拨轮切换移植了 iT32-unleashed v1.6.1 的操作方式，使用 iT32R 自己的功率步进器和滑条刷新函数。 [神牛 iT32R 产品固件](https://www.godox.com.cn/product-e/iT32R.html)
 
 <img src="docs/media/it32r-project-cover.png" alt="iT32R V1.02 实验固件介绍，分体 RX 长按 MENU 下发功率，合体 Gr 支持 A/B/C 组低功率调节" width="420">
 
@@ -120,3 +120,7 @@ python verify_firmware.py Godox_Firmware_iT32R_V1.02.zip build/wheel-toggle/iT32
 ```
 
 验证覆盖初始化、恢复默认、同批次加速去重、切换锁存和双向切换。扩展版另验证 M 和 S1/S2 的 1/256 边界，以及长按开关灯、短按松手、键盘锁和亮度保留。仿真检查滑条刷新入口调用次数和调用栈对齐。实际 LVGL 渲染、触屏操作、光量和无线联动仍待实机验证。恢复时使用另行保存的 iT32R 原厂包。 [神牛 iT32R 手册](https://godox.com.cn/Downloads/Godox_iT32R_CN.pdf#page=31)
+
+## 致谢
+
+感谢 Deltaai5 的 iT32-unleashed 项目。本项目的拨轮步进切换参考了其 v1.6.1 的操作方式。 [iT32-unleashed](https://github.com/Deltaai5/iT32-unleashed)
