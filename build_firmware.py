@@ -44,9 +44,12 @@ def build(
     power_256: bool = False,
     lamp_shortcut: bool = False,
     nikon_rear: bool = False,
+    rx_group_push: bool = False,
 ) -> bytes:
     if sha256(stock).hexdigest() != STOCK_SHA256:
         raise ValueError("Input does not match the official iT32R V1.02 image")
+    if rx_group_push and profile != "wheel-toggle":
+        raise ValueError("RX group push uses the wheel-toggle polling hooks")
 
     image = bytearray(stock)
     if profile == "wheel-toggle":
@@ -62,10 +65,10 @@ def build(
         from low_power import install as install_low_power
 
         install_low_power(image, FLASH_BASE)
-    if lamp_shortcut:
+    if lamp_shortcut or rx_group_push:
         from lamp_shortcut import install as install_lamp_shortcut
 
-        install_lamp_shortcut(image, FLASH_BASE)
+        install_lamp_shortcut(image, FLASH_BASE, rx_group_push=rx_group_push)
     if nikon_rear:
         from nikon_rear import install as install_nikon_rear
 
@@ -94,6 +97,8 @@ def main() -> None:
     parser.add_argument("--power-256", action="store_true", help="Extend M and S1/S2 to 1/256")
     parser.add_argument("--lamp-shortcut", action="store_true", help="Toggle the local lamp with MENU hold")
     parser.add_argument("--nikon-rear", action="store_true", help="Keep the X5N rear state in TX mode")
+    parser.add_argument("--rx-group-push", action="store_true",
+                        help="Extend remote Gr power and send the selected RX group on MENU hold")
     args = parser.parse_args()
 
     try:
@@ -101,6 +106,7 @@ def main() -> None:
             read_stock(args.stock), args.profile,
             power_256=args.power_256, lamp_shortcut=args.lamp_shortcut,
             nikon_rear=args.nikon_rear,
+            rx_group_push=args.rx_group_push,
         )
         args.output_dir.mkdir(parents=True, exist_ok=True)
         output = args.output_dir / STOCK_FILENAME

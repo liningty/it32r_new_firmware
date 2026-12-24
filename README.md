@@ -9,6 +9,7 @@
 | `--power-256` | 将常规 M 档和 S1/S2 的最低功率设为 1/256。机顶 HSS 继续使用原厂 1/16 下限。 |
 | `--lamp-shortcut` | 长按物理 MENU 开关本机造型灯，短按在松手时执行原厂菜单操作。亮度仍由原厂菜单控制。 |
 | `--nikon-rear` | 实验性 X5N 选项，将尼康机身的后帘状态保留到 TX 的 TTL 和 M 模式。 |
+| `--rx-group-push` | 分组低功率实机测试版。合体 TX 的 Gr 界面和分体 RX 的 M 模式均可给 A/B/C 组设置 1/256、1/512。分体 RX 长按 MENU 下发。 |
 
 ## 构建
 
@@ -86,6 +87,25 @@ python verify_nikon_rear.py Godox_Firmware_iT32R_V1.02.zip build/extended/iT32R_
 ```
 
 此选项改变了内嵌 X5N 应用，灯体与 X5N 合体开机时可能自动更新底座。对照测试可先用原厂 V1.02 在相机上分别验证单灯和 TX，再单独评估此选项。本仓库目前只完成机器码仿真。
+
+## 分组调光
+
+### G3 实机测试版
+
+下载 [iT32R V1.02 分组调光测试固件](releases/gr-group-512/iT32R_V1.02.bin)。原厂分体模式下，iT32R 自动进入 RX，X5 可调 A 组，其他组由 X5 触发。本版新增从 iT32R 灯体直接向所选 A/B/C 组下发手动功率的操作。 [神牛 iT32R 手册](https://godox.com.cn/Downloads/Godox_iT32R_CN.pdf#page=17)
+
+```powershell
+python build_firmware.py Godox_Firmware_iT32R_V1.02.zip build/gr-group-512 --profile wheel-toggle --rx-group-push
+python verify_rx_group_push.py Godox_Firmware_iT32R_V1.02.zip build/gr-group-512/iT32R_V1.02.bin
+```
+
+测试版 SHA-256 为 `d863c3f6c408fc1383d028f9e96ce19280729bccd14ec6bd47dc26a6a28fa4cc`。合体时进入 Gr，把所需组设为 M。调到 1/128 后，触屏再点两次「−」或继续往低功率方向拨，依次选择 1/256 和 1/512。触屏「+」或反向拨轮逐档回退。合体时由原厂 TX 更新流程发送。
+
+分体时在 RX 主界面选组并用拨轮调功率，长按 MENU 后灯体直接向该组发 M 模式和功率帧，再恢复 RX。内嵌 X5N 为原厂镜像，X5N 独立负责相机触发。
+
+A/B/C 的扩展档位独立保存在本次开机的 RAM 中。机顶本机组 M 的闪光功率下限为原厂 1/128。远端灯能否实际使用 1/256 或 1/512 取决于该型号。公开的神牛 X 常规调功帧按组寻址，尚无已确认的从灯型号查询命令。 [神牛 X 协议资料](https://github.com/mildsunrise/godox-flash-radio)
+
+离线仿真覆盖了触屏和拨轮入口、原厂数字格式化、TX 调功和快门发送共用的帧函数，以及 RX 恢复函数入口。实机时可把 AD200Pro II 从 B 换到 C，分别核对 1/256 和 1/512，并在试闪和相机快门后查看功率是否保持。若 X5N 已经刷了后帘实验版，合体开机可能将底座同步回本包内的原厂镜像。
 
 ## 离线验证
 
