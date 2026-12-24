@@ -2,6 +2,10 @@
 
 实验版基于神牛 **iT32R V1.02**，提供固定 0.1 档和拨轮切换，并可选开启 1/256 低功率与本机造型灯快捷键。拨轮切换移植了 iT32-unleashed v1.6.1 的操作方式，使用 iT32R 自己的功率步进器和滑条刷新函数。 [神牛 iT32R 产品固件](https://www.godox.com.cn/product-e/iT32R.html) · [iT32-unleashed](https://github.com/Deltaai5/iT32-unleashed)
 
+<img src="docs/media/it32r-project-cover.png" alt="iT32R V1.02 实验固件介绍，分体 RX 长按 MENU 下发功率，合体 Gr 支持 A/B/C 组低功率调节" width="420">
+
+[观看分组调光实机演示（MP4）](docs/media/it32r-demo.mp4)
+
 | 构建选项 | 使用方式 |
 | --- | --- |
 | `fine-step` | 开机和恢复默认设置后固定使用 0.1 档 |
